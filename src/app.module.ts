@@ -1,13 +1,36 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { CategoriesModule } from './categories/categories.module.js';
 import { ProductsModule } from './products/products.module.js';
-import { ConfigModule } from '@nestjs/config';
+import { ClientsModule } from './clients/clients.module.js';
+import { OrdersModule } from './orders/orders.module.js';
+
 @Module({
-  imports: [ProductsModule,
-  ConfigModule.forRoot({
-      isGlobal: true,
-}),],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (c: ConfigService) => ({
+        type: 'mysql' as const,
+        host: c.getOrThrow<string>('DB_HOST'),
+        port: Number(c.getOrThrow<string>('DB_PORT')),
+        username: c.getOrThrow<string>('DB_USERNAME'),
+        password: c.getOrThrow<string>('DB_PASSWORD'),
+        database: c.getOrThrow<string>('DB_DATABASE'),
+        autoLoadEntities: true,
+        synchronize: true, // TP uniquement; migrations en production
+        retryAttempts: 10,
+        retryDelay: 3000,
+      }),
+    }),
+    CategoriesModule,
+    ProductsModule,
+    ClientsModule,
+    OrdersModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

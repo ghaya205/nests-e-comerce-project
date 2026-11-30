@@ -1,0 +1,39 @@
+# Identifiants exclusivement destines au TP.
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: shop_db
+      MYSQL_USER: shopuser
+      MYSQL_PASSWORD: shoppass
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Dans le reseau Compose, l'API joint MySQL via le nom du service et le port interne.
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USERNAME: shopuser
+      DB_PASSWORD: shoppass
+      DB_DATABASE: shop_db
+      PORT: "3000"
+    ports:
+      - "3001:3000"
+
+volumes:
+  mysql_data:
